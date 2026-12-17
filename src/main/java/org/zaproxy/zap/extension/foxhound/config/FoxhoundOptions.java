@@ -21,6 +21,7 @@ package org.zaproxy.zap.extension.foxhound.config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.zaproxy.zap.common.VersionedAbstractParam;
@@ -50,6 +51,7 @@ public class FoxhoundOptions extends VersionedAbstractParam {
     private int serverPort = DEFAULT_SERVER_PORT;
     private List<String> sourcesDisabled;
     private List<String> sinksDisabled;
+    private final String sessionToken = UUID.randomUUID().toString();
 
     public FoxhoundOptions() {}
 
@@ -86,6 +88,10 @@ public class FoxhoundOptions extends VersionedAbstractParam {
 
     public int getServerPort() {
         return this.serverPort;
+    }
+
+    public String getSessionToken() {
+        return this.sessionToken;
     }
 
     public void setServerPort(int serverPort) {

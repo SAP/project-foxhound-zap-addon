@@ -102,7 +102,12 @@ public class FoxhoundSeleniumProfile {
         // First the export server address
         prefs.add(
                 getEntry(
-                        PREF_EXPORT_KEY, getString("http://localhost:" + options.getServerPort())));
+                        PREF_EXPORT_KEY,
+                        getString(
+                                "http://localhost:"
+                                        + options.getServerPort()
+                                        + "/?token="
+                                        + options.getSessionToken())));
 
         // Sources
         List<String> disabledSources = options.getSourcesDisabled();

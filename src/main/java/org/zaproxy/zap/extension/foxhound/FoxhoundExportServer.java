@@ -41,6 +41,7 @@ public class FoxhoundExportServer extends PluginPassiveScanner {
 
     static Server server = null;
     private static int port = -1;
+    private static String sessionToken = null;
 
     private ExtensionNetwork extensionNetwork = null;
     private TaintInfoStore store = null;
@@ -51,6 +52,7 @@ public class FoxhoundExportServer extends PluginPassiveScanner {
         this.extensionNetwork = network;
         this.store = store;
         port = options.getServerPort();
+        sessionToken = options.getSessionToken();
         getServer();
     }
 
@@ -68,6 +70,27 @@ public class FoxhoundExportServer extends PluginPassiveScanner {
         store.deserializeAndAddTaintInfo(body);
     }
 
+    private static boolean isValidToken(HttpMessage msg) {
+        if (sessionToken == null) {
+            return false;
+        }
+        try {
+            String query = msg.getRequestHeader().getURI().getQuery();
+            if (query == null) {
+                return false;
+            }
+            for (String param : query.split("&")) {
+                String[] kv = param.split("=", 2);
+                if (kv.length == 2 && "token".equals(kv[0]) && sessionToken.equals(kv[1])) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Error validating session token", e);
+        }
+        return false;
+    }
+
     private Server getServer() {
         if (server == null) {
             server =
@@ -80,7 +103,12 @@ public class FoxhoundExportServer extends PluginPassiveScanner {
                                             .setHeader(
                                                     HttpResponseHeader.CONTENT_TYPE, "text/html");
                                     try {
-                                        if (msg.getResponseBody().toString().isEmpty()) {
+                                        if (!isValidToken(msg)) {
+                                            LOGGER.warn(
+                                                    "Rejected request with invalid or missing session token");
+                                            msg.getResponseHeader().setStatusCode(401);
+                                            msg.setResponseBody("Unauthorized");
+                                        } else if (msg.getResponseBody().toString().isEmpty()) {
                                             String body = msg.getRequestBody().toString();
                                             analyseTaintFlow(body);
 
